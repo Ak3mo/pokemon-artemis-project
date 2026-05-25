@@ -130,6 +130,10 @@ LittlerootTown_ProfessorBirchsLab_EventScript_GoSeeRival::
 
 LittlerootTown_ProfessorBirchsLab_EventScript_AgreeToSeeRival::
 	msgbox LittlerootTown_ProfessorBirchsLab_Text_GetRivalToTeachYou, MSGBOX_DEFAULT
+	msgbox LittlerootTown_ProfessorBirchsLab_Text_TakeThisPokevial, MSGBOX_DEFAULT
+	giveitem ITEM_POKEVIAL
+	setvar VAR_POKEVIAL_MAX_USES, 3
+	setvar VAR_POKEVIAL_USES, 3
 	clearflag FLAG_HIDE_ROUTE_101_BOY
 	setvar VAR_BIRCH_LAB_STATE, 3
 	releaseall
@@ -318,6 +322,12 @@ LittlerootTown_ProfessorBirchsLab_EventScript_Chikorita::
 	goto_if_eq VAR_RESULT, NO, LittlerootTown_ProfessorBirchsLab_EventScript_TakeYourTime
 	goto LittlerootTown_ProfessorBirchsLab_EventScript_GiveChikorita
 	end
+
+LittlerootTown_ProfessorBirchsLab_Text_TakeThisPokevial:
+	.string "Before you go, take this POKé VIAL.\p"
+	.string "It can fully heal your team a few times,\n"
+	.string "but you'll need to refill it at a\n"
+	.string "POKéMON CENTER.$"
 
 LittlerootTown_ProfessorBirchsLab_EventScript_AlreadyChoseJohtoStarter::
 	msgbox LittlerootTown_ProfessorBirchsLab_Text_BetterLeaveOthersAlone, MSGBOX_DEFAULT

@@ -36,6 +36,7 @@
 #include "pokeblock.h"
 #include "pokemon.h"
 #include "script.h"
+#include "script_pokemon_util.h"
 #include "sound.h"
 #include "strings.h"
 #include "string_util.h"
@@ -46,6 +47,7 @@
 #include "constants/event_objects.h"
 #include "constants/item_effects.h"
 #include "constants/items.h"
+#include "constants/vars.h"
 #include "constants/songs.h"
 
 static void SetUpItemUseCallback(u8);
@@ -95,6 +97,8 @@ static const u8 sText_UsedVar2WildRepelled[] = _("{PLAYER} used the\n{STR_VAR_2}
 static const u8 sText_PlayedPokeFluteCatchy[] = _("Played the POKé FLUTE.\pNow, that's a catchy tune!{PAUSE_UNTIL_PRESS}");
 static const u8 sText_PlayedPokeFlute[] = _("Played the POKé FLUTE.");
 static const u8 sText_PokeFluteAwakenedMon[] = _("The POKé FLUTE awakened sleeping\nPOKéMON.{PAUSE_UNTIL_PRESS}");
+static const u8 sText_PokevialEmpty[] = _("The Poké Vial is empty.\pRefill it at a Pokémon Center.{PAUSE_UNTIL_PRESS}");
+static const u8 sText_UsedPokevial[] = _("{PLAYER} used the Poké Vial.\pYour party was fully healed!\pCharges left: {STR_VAR_1}/{STR_VAR_2}.{PAUSE_UNTIL_PRESS}");
 
 // EWRAM variables
 EWRAM_DATA static TaskFunc sItemUseOnFieldCB = NULL;
@@ -754,6 +758,64 @@ static void Task_AccessPokemonBoxLink(u8 taskId)
 {
     ScriptContext_SetupScript(EventScript_AccessPokemonBoxLink);
     DestroyTask(taskId);
+}
+
+#define POKEVIAL_DEFAULT_MAX_USES 3
+
+static u16 GetPokevialMaxUses(void)
+{
+    u16 maxUses = VarGet(VAR_POKEVIAL_MAX_USES);
+
+    if (maxUses == 0)
+    {
+        maxUses = POKEVIAL_DEFAULT_MAX_USES;
+        VarSet(VAR_POKEVIAL_MAX_USES, maxUses);
+    }
+
+    return maxUses;
+}
+
+void RefillPokevial(void)
+{
+    VarSet(VAR_POKEVIAL_USES, GetPokevialMaxUses());
+}
+
+void UpgradePokevial(void)
+{
+    u16 maxUses = GetPokevialMaxUses();
+
+    if (maxUses < 6)
+        maxUses++;
+
+    VarSet(VAR_POKEVIAL_MAX_USES, maxUses);
+    VarSet(VAR_POKEVIAL_USES, maxUses);
+}
+
+void ItemUseOutOfBattle_Pokevial(u8 taskId)
+{
+    u16 uses = VarGet(VAR_POKEVIAL_USES);
+
+    if (uses == 0)
+    {
+        if (!gTasks[taskId].tUsingRegisteredKeyItem)
+            DisplayItemMessage(taskId, FONT_NORMAL, sText_PokevialEmpty, CloseItemMessage);
+        else
+            DisplayItemMessageOnField(taskId, sText_PokevialEmpty, Task_CloseCantUseKeyItemMessage);
+        return;
+    }
+
+    HealPlayerParty();
+uses--;
+VarSet(VAR_POKEVIAL_USES, uses);
+
+ConvertIntToDecimalStringN(gStringVar1, uses, STR_CONV_MODE_LEFT_ALIGN, 1);
+ConvertIntToDecimalStringN(gStringVar2, GetPokevialMaxUses(), STR_CONV_MODE_LEFT_ALIGN, 1);
+StringExpandPlaceholders(gStringVar4, sText_UsedPokevial);
+
+if (!gTasks[taskId].tUsingRegisteredKeyItem)
+    DisplayItemMessage(taskId, FONT_NORMAL, gStringVar4, CloseItemMessage);
+else
+    DisplayItemMessageOnField(taskId, gStringVar4, Task_CloseCantUseKeyItemMessage);
 }
 
 void ItemUseOutOfBattle_CoinCase(u8 taskId)

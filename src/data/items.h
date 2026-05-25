@@ -147,6 +147,10 @@ const u8 gQuestionMarksItemName[] = _("????????");
 
 static const u8 sQuestionMarksDesc[]  = _("?????");
 
+static const u8 sPokevialDesc[] = _("A refillable vial\n"
+                                    "that fully heals\n"
+                                    "your party.");
+
 static const u8 sKeyToRoomDesc[]      = _("A key that opens a\n"
                                           "door inside the\n"
                                           "Abandoned Ship.");
@@ -13813,6 +13817,19 @@ const struct ItemInfo gItemsInfo[] =
     },
 
 // Misc. Key Items
+
+    [ITEM_POKEVIAL] =
+    {
+        .name = ITEM_NAME("Poké Vial"),
+        .price = 0,
+        .description = sPokevialDesc,
+        .importance = 1,
+        .pocket = POCKET_KEY_ITEMS,
+        .type = ITEM_USE_FIELD,
+        .fieldUseFunc = ItemUseOutOfBattle_Pokevial,
+        .iconPic = gItemIcon_Potion,
+        .iconPalette = gItemIconPalette_Potion,
+    },
 
     [ITEM_BICYCLE] =
     {

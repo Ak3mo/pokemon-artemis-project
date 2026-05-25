@@ -18,6 +18,8 @@
 gSpecials::
 .endif
 	def_special HealPlayerParty
+	def_special RefillPokevial
+	def_special UpgradePokevial
 	def_special SetCableClubWarp
 	def_special DoCableClubWarp, waitstate=1
 	def_special ReturnFromLinkRoom, waitstate=1

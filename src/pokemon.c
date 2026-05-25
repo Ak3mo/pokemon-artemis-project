@@ -86,6 +86,9 @@ struct SpeciesItem
 static u16 CalculateBoxMonChecksum(struct BoxPokemon *boxMon);
 static u16 CalculateBoxMonChecksumDecrypt(struct BoxPokemon *boxMon);
 static u16 CalculateBoxMonChecksumReencrypt(struct BoxPokemon *boxMon);
+static u16 GetCatchChainShinyDenominator(u16 species);
+static bool32 ShouldCatchChainForceShiny(u16 species);
+static void UpdateCatchChain(struct Pokemon *mon);
 static union PokemonSubstruct *GetSubstruct(struct BoxPokemon *boxMon, u32 personality, enum SubstructType substructType);
 static void EncryptBoxMon(struct BoxPokemon *boxMon);
 static void DecryptBoxMon(struct BoxPokemon *boxMon);
@@ -1369,6 +1372,70 @@ void SetBoxMonIVs(struct BoxPokemon *mon, u8 fixedIV)
     }
 }
 
+static u16 GetCatchChainShinyDenominator(u16 species)
+{
+    u16 count = gSaveBlock3Ptr->catchChainCount;
+
+    if (species != gSaveBlock3Ptr->catchChainSpecies)
+        return 0;
+
+    if (count >= 175)
+        return 1;
+    if (count >= 150)
+        return 32;
+    if (count >= 90)
+        return 64;
+    if (count >= 75)
+        return 128;
+    if (count >= 60)
+        return 192;
+    if (count >= 45)
+        return 256;
+    if (count >= 30)
+        return 384;
+    if (count >= 15)
+        return 512;
+
+    return 0;
+}
+
+static bool32 ShouldCatchChainForceShiny(u16 species)
+{
+    u16 denominator = GetCatchChainShinyDenominator(species);
+
+    if (denominator == 0)
+        return FALSE;
+
+    if (denominator == 1)
+        return TRUE;
+
+    return Random() % denominator == 0;
+}
+
+static void UpdateCatchChain(struct Pokemon *mon)
+{
+    u16 species = GetMonData(mon, MON_DATA_SPECIES);
+    bool32 isShiny = GetMonData(mon, MON_DATA_IS_SHINY);
+
+    if (isShiny)
+    {
+        gSaveBlock3Ptr->catchChainSpecies = SPECIES_NONE;
+        gSaveBlock3Ptr->catchChainCount = 0;
+        return;
+    }
+
+    if (gSaveBlock3Ptr->catchChainSpecies == species)
+    {
+        if (gSaveBlock3Ptr->catchChainCount < 999)
+            gSaveBlock3Ptr->catchChainCount++;
+    }
+    else
+    {
+        gSaveBlock3Ptr->catchChainSpecies = species;
+        gSaveBlock3Ptr->catchChainCount = 1;
+    }
+}
+
 void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u32 personality, struct OriginalTrainerId trainerId)
 {
     u8 speciesName[POKEMON_NAME_LENGTH + 1];
@@ -1385,17 +1452,21 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u32 personal
     }
     else if (trainerId.method == OT_ID_PRESET)
     {
-        value = trainerId.value;
-        isShiny = GET_SHINY_VALUE(value, personality) < SHINY_ODDS;
+    value = trainerId.value;
+    isShiny = GET_SHINY_VALUE(value, personality) < SHINY_ODDS;
     }
     else // Player is the OT
     {
-        value = READ_OTID_FROM_SAVE;
+    value = READ_OTID_FROM_SAVE;
         if (P_FLAG_FORCE_NO_SHINY != 0 && FlagGet(P_FLAG_FORCE_NO_SHINY))
         {
             isShiny = FALSE;
         }
         else if (P_FLAG_FORCE_SHINY != 0 && FlagGet(P_FLAG_FORCE_SHINY))
+        {
+            isShiny = TRUE;
+        }
+        else if (ShouldCatchChainForceShiny(species))
         {
             isShiny = TRUE;
         }
@@ -3416,6 +3487,8 @@ u8 GiveCapturedMonToPlayer(struct Pokemon *mon)
     SetMonData(mon, MON_DATA_OT_NAME, gSaveBlock2Ptr->playerName);
     SetMonData(mon, MON_DATA_OT_GENDER, &gSaveBlock2Ptr->playerGender);
     SetMonData(mon, MON_DATA_OT_ID, gSaveBlock2Ptr->playerTrainerId);
+
+    UpdateCatchChain(mon);   
 
     for (i = 0; i < PARTY_SIZE; i++)
     {
