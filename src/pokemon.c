@@ -75,6 +75,7 @@
 
 extern u16 gSpecialVar_ItemId;
 
+#define ARTEMIS_NON_CHAINABLE_SHINY_ODDS 1024
 #define FRIENDSHIP_EVO_THRESHOLD ((P_FRIENDSHIP_EVO_THRESHOLD >= GEN_8) ? 160 : 220)
 
 struct SpeciesItem
@@ -1440,6 +1441,7 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u32 personal
 {
     u8 speciesName[POKEMON_NAME_LENGTH + 1];
     u32 value;
+    u32 baseShinyOdds = gMain.inBattle ? SHINY_ODDS : ARTEMIS_NON_CHAINABLE_SHINY_ODDS;
     u16 checksum;
     bool32 isShiny;
 
@@ -1453,7 +1455,7 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u32 personal
     else if (trainerId.method == OT_ID_PRESET)
     {
     value = trainerId.value;
-    isShiny = GET_SHINY_VALUE(value, personality) < SHINY_ODDS;
+    isShiny = GET_SHINY_VALUE(value, personality) < ARTEMIS_NON_CHAINABLE_SHINY_ODDS;
     }
     else // Player is the OT
     {
@@ -1490,13 +1492,13 @@ void CreateBoxMon(struct BoxPokemon *boxMon, u16 species, u8 level, u32 personal
                 totalRerolls += CalculateDexNavShinyRolls();
 
             u32 shinyPersonality = personality;
-            while (GET_SHINY_VALUE(value, shinyPersonality) >= SHINY_ODDS && totalRerolls > 0)
+            while (GET_SHINY_VALUE(value, shinyPersonality) >= baseShinyOdds && totalRerolls > 0)
             {
                 shinyPersonality = Random32();
                 totalRerolls--;
             }
 
-            isShiny = GET_SHINY_VALUE(value, shinyPersonality) < SHINY_ODDS;
+            isShiny = GET_SHINY_VALUE(value, shinyPersonality) < baseShinyOdds;
         }
     }
 

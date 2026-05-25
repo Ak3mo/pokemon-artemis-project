@@ -15,6 +15,7 @@
 #include "follower_npc.h"
 #include "random.h"
 #include "starter_choose.h"
+#include "pokemon.h"
 #include "script_pokemon_util.h"
 #include "palette.h"
 #include "window.h"
@@ -55,6 +56,8 @@
 #include "constants/trainer_hill.h"
 #include "constants/weather.h"
 #include "fishing.h"
+
+#define ARTEMIS_NON_CHAINABLE_SHINY_ODDS 1024
 
 enum TransitionType
 {
@@ -962,7 +965,21 @@ static void CB2_GiveStarter(void)
 
     *GetVarPointer(VAR_STARTER_MON) = gSpecialVar_Result;
     starterMon = GetStarterPokemon(gSpecialVar_Result);
-    ScriptGiveMon(starterMon, 5, ITEM_NONE);
+    {
+    struct Pokemon mon;
+
+    CreateMonWithIVs(
+        &mon,
+        starterMon,
+        5,
+        gStarterPersonalities[gSpecialVar_Result],
+        OTID_STRUCT_PLAYER_ID,
+        USE_RANDOM_IVS
+    );
+
+    GiveMonInitialMoveset(&mon);
+    GiveCapturedMonToPlayer(&mon);
+}
     ResetTasks();
     PlayBattleBGM();
     SetMainCallback2(CB2_StartFirstBattle);

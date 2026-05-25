@@ -10,6 +10,7 @@
 #include "palette.h"
 #include "pokedex.h"
 #include "pokemon.h"
+#include "random.h"
 #include "scanline_effect.h"
 #include "sound.h"
 #include "sprite.h"
@@ -25,6 +26,7 @@
 #include "constants/rgb.h"
 
 #define STARTER_MON_COUNT   3
+#define ARTEMIS_NON_CHAINABLE_SHINY_ODDS 1024
 
 // Position of the sprite of the selected starter Pokémon
 #define STARTER_PKMN_POS_X (DISPLAY_WIDTH / 2)
@@ -43,13 +45,16 @@ static void Task_HandleConfirmStarterInput(u8 taskId);
 static void Task_DeclineStarter(u8 taskId);
 static void Task_MoveStarterChooseCursor(u8 taskId);
 static void Task_CreateStarterLabel(u8 taskId);
+static bool32 IsStarterPreviewShiny(u8 selection);
+static void DrawStarterShinyPreview(u8 selection);
 static void CreateStarterPokemonLabel(u8 selection);
-static u8 CreatePokemonFrontSprite(u16 species, u8 x, u8 y);
+static u8 CreatePokemonFrontSprite(u16 species, bool32 isShiny, u8 x, u8 y);
 static void SpriteCB_SelectionHand(struct Sprite *sprite);
 static void SpriteCB_Pokeball(struct Sprite *sprite);
 static void SpriteCB_StarterPokemon(struct Sprite *sprite);
 
 static u16 sStarterLabelWindowId;
+u32 gStarterPersonalities[STARTER_MON_COUNT];
 
 const u16 gBirchBagGrass_Pal[] = INCGFX_U16("graphics/starter_choose/tiles.png", ".gbapal");
 static const u16 sPokeballSelection_Pal[] = INCGFX_U16("graphics/starter_choose/pokeball_selection.png", ".gbapal");
@@ -459,6 +464,8 @@ void CB2_ChooseStarter(void)
     gSprites[spriteId].sBallId = 2;
 
     sStarterLabelWindowId = WINDOW_NONE;
+    for (u8 i = 0; i < STARTER_MON_COUNT; i++)
+        gStarterPersonalities[i] = Random32();
 }
 
 static void CB2_StarterChoose(void)
@@ -495,7 +502,12 @@ static void Task_HandleStarterChooseInput(u8 taskId)
         gTasks[taskId].tCircleSpriteId = spriteId;
 
         // Create Pokémon sprite
-        spriteId = CreatePokemonFrontSprite(GetStarterPokemon(gTasks[taskId].tStarterSelection), sPokeballCoords[selection][0], sPokeballCoords[selection][1]);
+        spriteId = CreatePokemonFrontSprite(
+        GetStarterPokemon(gTasks[taskId].tStarterSelection),
+        IsStarterPreviewShiny(gTasks[taskId].tStarterSelection),
+        sPokeballCoords[selection][0],
+        sPokeballCoords[selection][1]
+    );
         gSprites[spriteId].affineAnims = &sAffineAnims_StarterPokemon;
         gSprites[spriteId].callback = SpriteCB_StarterPokemon;
 
@@ -566,6 +578,36 @@ static void Task_DeclineStarter(u8 taskId)
     gTasks[taskId].func = Task_StarterChoose;
 }
 
+static bool32 IsStarterPreviewShiny(u8 selection)
+{
+    return GET_SHINY_VALUE(READ_OTID_FROM_SAVE, gStarterPersonalities[selection]) < ARTEMIS_NON_CHAINABLE_SHINY_ODDS;
+}
+
+static void DrawStarterShinyPreview(u8 selection)
+{
+    const u8 *text = gText_EmptyString2;
+    s32 width;
+
+    static const u8 sText_Shiny[] = _("Shiny!");
+static const u8 sText_NotShiny[] = _("Not Shiny");
+
+if (IsStarterPreviewShiny(selection))
+    text = sText_Shiny;
+else
+    text = sText_NotShiny;
+
+    width = GetStringCenterAlignXOffset(FONT_NARROW, text, 0x68);
+
+    AddTextPrinterParameterized3(
+        sStarterLabelWindowId,
+        FONT_NARROW,
+        width,
+        31,
+        sTextColors,
+        0,
+        text
+    );
+}
 static void CreateStarterPokemonLabel(u8 selection)
 {
     u8 categoryText[32];
@@ -590,6 +632,8 @@ static void CreateStarterPokemonLabel(u8 selection)
 
     width = GetStringCenterAlignXOffset(FONT_NORMAL, speciesName, 0x68);
     AddTextPrinterParameterized3(sStarterLabelWindowId, FONT_NORMAL, width, 17, sTextColors, 0, speciesName);
+
+    DrawStarterShinyPreview(selection);
 
     PutWindowTilemap(sStarterLabelWindowId);
     ScheduleBgCopyTilemapToVram(0);
@@ -625,11 +669,11 @@ static void Task_CreateStarterLabel(u8 taskId)
     gTasks[taskId].func = Task_HandleStarterChooseInput;
 }
 
-static u8 CreatePokemonFrontSprite(u16 species, u8 x, u8 y)
+static u8 CreatePokemonFrontSprite(u16 species, bool32 isShiny, u8 x, u8 y)
 {
     u8 spriteId;
 
-    spriteId = CreateMonPicSprite_Affine(species, FALSE, 0, MON_PIC_AFFINE_FRONT, x, y, 14, TAG_NONE);
+    spriteId = CreateMonPicSprite_Affine(species, isShiny, 0, MON_PIC_AFFINE_FRONT, x, y, 14, TAG_NONE);
     gSprites[spriteId].oam.priority = 0;
     return spriteId;
 }

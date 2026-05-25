@@ -6,6 +6,7 @@ extern const u32 gBirchBagTilemap[];
 extern const u32 gBirchGrassTilemap[];
 extern const u32 gBirchBagGrass_Gfx[];
 extern const u32 gPokeballSelection_Gfx[];
+extern u32 gStarterPersonalities[3];
 
 u16 GetStarterPokemon(u16 chosenStarterId);
 void CB2_ChooseStarter(void);
